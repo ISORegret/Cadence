@@ -37,12 +37,12 @@ export function SummaryPage() {
 
   const [qeNote, setQeNote] = useState('')
   const [qeAmount, setQeAmount] = useState('')
-  const [qeDate, setQeDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [qeDate, setQeDate] = useState(() => toISODate(new Date()))
   const [qeCat, setQeCat] = useState(preferences.lastQuickExpenseCategory ?? '')
   const [qeEnv, setQeEnv] = useState(preferences.lastQuickExpenseEnvelopeId ?? '')
 
   const [txAmount, setTxAmount] = useState('')
-  const [txDate, setTxDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [txDate, setTxDate] = useState(() => toISODate(new Date()))
   const [txDir, setTxDir] = useState<'to_savings' | 'from_savings'>('to_savings')
   const [txNote, setTxNote] = useState('')
   /** Pay period shown in Paid status (0 = current). */
@@ -375,7 +375,7 @@ export function SummaryPage() {
             })
             setQeNote('')
             setQeAmount('')
-            setQeDate(new Date().toISOString().slice(0, 10))
+            setQeDate(toISODate(new Date()))
           }}
         >
           <input
@@ -451,7 +451,7 @@ export function SummaryPage() {
             })
             setTxAmount('')
             setTxNote('')
-            setTxDate(new Date().toISOString().slice(0, 10))
+            setTxDate(toISODate(new Date()))
           }}
         >
           <input

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { findDuplicateBill } from '../lib/duplicateBills'
+import { toISODate } from '../lib/payPeriod'
 import type { Bill, BillRecurrence, BillSchedule } from '../types'
 import { PageUndo } from '../components/PageUndo'
 import { useFinanceStore } from '../store/financeStore'
@@ -214,7 +215,7 @@ export function BillsPage() {
     }
 
     const amountIsEstimate = fd.get('amountIsEstimate') === 'on'
-    const todayIso = new Date().toISOString().slice(0, 10)
+    const todayIso = toISODate(new Date())
     const startDate =
       schedule.kind === 'once'
         ? undefined

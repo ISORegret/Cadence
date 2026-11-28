@@ -232,7 +232,7 @@ export function getPayPeriodAtOffset(
 
 /**
  * Paydays (deposit dates) that fall in `[rangeStart, rangeEndExclusive)` as
- * `yyyy-MM-dd` strings. Used by the calendar grid.
+ * `yyyy-MM-dd` strings. Used by the calendar grid and year income totals.
  */
 export function listPaydayDatesInOpenRange(
   rangeStart: Date,
@@ -242,12 +242,22 @@ export function listPaydayDatesInOpenRange(
   const start = startOfDay(rangeStart)
   const end = startOfDay(rangeEndExclusive)
   const out = new Set<string>()
+  if (!isBefore(start, end)) return out
   let cursor = start
-  for (let i = 0; i < 48; i++) {
+  // Weekly pay occurs 53 times in a calendar year. A fixed cap of 48 dropped
+  // the last month of take-home from the year view. Bound by the range instead,
+  // and still stop if payday generation fails to move forward.
+  const spanDays = differenceInCalendarDays(end, start)
+  const maxIters = Math.min(Math.max(spanDays, 1) + 1, 3660)
+  for (let i = 0; i < maxIters; i++) {
     const pd = getNextPayday(cursor, settings)
     if (!isBefore(pd, end)) break
-    out.add(toISODate(pd))
-    cursor = addDays(pd, 1)
+    const iso = toISODate(pd)
+    if (out.has(iso)) break
+    out.add(iso)
+    const next = addDays(startOfDay(pd), 1)
+    if (!isAfter(next, cursor)) break
+    cursor = next
   }
   return out
 }
