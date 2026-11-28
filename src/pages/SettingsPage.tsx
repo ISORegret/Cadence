@@ -20,6 +20,7 @@ import {
   syncCalendarRemindersToDevice,
 } from '../lib/localNotifs'
 import { formatMoney } from '../lib/money'
+import { toISODate } from '../lib/payPeriod'
 import type { PayFrequency, PaySettings } from '../types'
 import { useFinanceStore } from '../store/financeStore'
 
@@ -152,7 +153,7 @@ export function SettingsPage() {
 
   const [envName, setEnvName] = useState('')
 
-  const defaultAnchor = paySettings?.anchorPayDate ?? new Date().toISOString().slice(0, 10)
+  const defaultAnchor = paySettings?.anchorPayDate ?? toISODate(new Date())
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -1057,7 +1058,7 @@ export function SettingsPage() {
               <input
                 name="etDate"
                 type="date"
-                defaultValue={new Date().toISOString().slice(0, 10)}
+                defaultValue={toISODate(new Date())}
                 className="input-field"
               />
               <input
