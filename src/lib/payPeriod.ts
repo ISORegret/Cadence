@@ -117,10 +117,13 @@ function subtractOnePayPeriod(payday: Date, settings: PaySettings): Date {
       const mo = p.getMonth()
       const first = startOfDay(clampDayOfMonth(y, mo, d1))
       const second = startOfDay(clampDayOfMonth(y, mo, d2))
-      if (isEqual(p, second)) {
+      // Day 31 (and similar) clamps to the month's last day. When both
+      // configured days land on that same date, `first === second === p`
+      // and returning `first` would make a zero-length pay period.
+      if (isAfter(second, first) && isEqual(p, second)) {
         return first
       }
-      if (isEqual(p, first)) {
+      if (isEqual(p, first) || isEqual(p, second)) {
         const prevM = addMonths(startOfMonth(p), -1)
         return startOfDay(
           clampDayOfMonth(
@@ -534,12 +537,24 @@ export function incomeForPeriodStarting(
     return a
   }
 
-  const [x, y] = settings.twiceMonthlyDays ?? [1, 15]
-  const daySmall = Math.min(x, y)
-  const dayLarge = Math.max(x, y)
+  const [x, yDays] = settings.twiceMonthlyDays ?? [1, 15]
+  const daySmall = Math.min(x, yDays)
+  const dayLarge = Math.max(x, yDays)
+  const year = lastPayday.getFullYear()
+  const monthIndex = lastPayday.getMonth()
+  // Match the clamped deposit date `getNextPayday` actually emits. A 31st
+  // paycheck in February is the 28th, not "neither day, so use the first amount".
+  const smallClamped = clampDayOfMonth(year, monthIndex, daySmall).getDate()
+  const largeClamped = clampDayOfMonth(year, monthIndex, dayLarge).getDate()
   const dom = lastPayday.getDate()
-  if (dom === daySmall) return a
-  if (dom === dayLarge) return b
+  const matchesSmall = dom === smallClamped
+  const matchesLarge = dom === largeClamped
+  if (matchesSmall && matchesLarge && daySmall !== dayLarge) {
+    return a === null ? b : a + b
+  }
+  if (matchesSmall && !matchesLarge) return a
+  if (matchesLarge && !matchesSmall) return b
+  if (matchesSmall) return a
   return a ?? b
 }
 
