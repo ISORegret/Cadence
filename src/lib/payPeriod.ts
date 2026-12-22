@@ -32,28 +32,28 @@ function clampDayOfMonth(year: number, monthIndex: number, day: number): Date {
   return new Date(year, monthIndex, safe)
 }
 
+/**
+ * Next date on or after `from` that lands on the same cadence as `anchor`.
+ * The anchor is a reference payday, so the rhythm continues before that date.
+ */
+function nextCadenceOnOrAfter(from: Date, anchor: Date, stepDays: number): Date {
+  const f = startOfDay(from)
+  const diff = differenceInCalendarDays(f, startOfDay(anchor))
+  const remainder = ((diff % stepDays) + stepDays) % stepDays
+  if (remainder === 0) return f
+  return addDays(f, stepDays - remainder)
+}
+
 /** First payday on or after `from` (start of day). */
 export function getNextPayday(from: Date, settings: PaySettings): Date {
   const f = startOfDay(from)
   const anchor = startOfDay(parseISO(settings.anchorPayDate))
 
   switch (settings.frequency) {
-    case 'weekly': {
-      const diff = differenceInCalendarDays(f, anchor)
-      if (diff <= 0) return anchor
-      const n = Math.floor(diff / 7)
-      let p = addDays(anchor, n * 7)
-      if (isBefore(p, f)) p = addDays(p, 7)
-      return p
-    }
-    case 'biweekly': {
-      const diff = differenceInCalendarDays(f, anchor)
-      if (diff <= 0) return anchor
-      const n = Math.floor(diff / 14)
-      let p = addDays(anchor, n * 14)
-      if (isBefore(p, f)) p = addDays(p, 14)
-      return p
-    }
+    case 'weekly':
+      return nextCadenceOnOrAfter(f, anchor, 7)
+    case 'biweekly':
+      return nextCadenceOnOrAfter(f, anchor, 14)
     case 'monthly': {
       const dom = settings.monthlyPayDay ?? anchor.getDate()
       let y = f.getFullYear()
