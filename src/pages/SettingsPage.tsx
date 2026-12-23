@@ -79,6 +79,9 @@ export function SettingsPage() {
   const [txDir, setTxDir] = useState<'to_savings' | 'from_savings'>('to_savings')
   const [txNote, setTxNote] = useState('')
   const [advancedOpen, setAdvancedOpen] = useState(() => location.hash === '#alerts')
+  const [frequencyDraft, setFrequencyDraft] = useState<PayFrequency>(
+    paySettings?.frequency ?? 'biweekly',
+  )
 
   const showExportBanner = (kind: 'success' | 'error', message: string) => {
     if (exportBannerClearTimer.current) {
@@ -124,6 +127,10 @@ export function SettingsPage() {
     }, 100)
     return () => window.clearTimeout(timer)
   }, [location.hash, location.pathname])
+
+  useEffect(() => {
+    setFrequencyDraft(paySettings?.frequency ?? 'biweekly')
+  }, [paySettings?.frequency])
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
@@ -199,7 +206,16 @@ export function SettingsPage() {
             ] as [number, number])
           : undefined,
       incomePerPaycheck: parseOptNum('incomePerPaycheck'),
-      incomeSecondPaycheck: parseOptNum('incomeSecondPaycheck'),
+      // Disabled inputs are omitted from FormData. Keep the saved second
+      // paycheck when this save is not twice-monthly so a later switch back
+      // does not wipe the amount.
+      incomeSecondPaycheck:
+        frequency === 'twice_monthly'
+          ? parseOptNum('incomeSecondPaycheck')
+          : typeof paySettings?.incomeSecondPaycheck === 'number' &&
+              Number.isFinite(paySettings.incomeSecondPaycheck)
+            ? paySettings.incomeSecondPaycheck
+            : null,
       startingFundsDate,
       startingFundsAmount: parseOptNum('startingFundsAmount'),
       savingsBalanceDate,
@@ -389,7 +405,7 @@ export function SettingsPage() {
       ? String(paySettings.savingsBalanceAmount)
       : ''
 
-  const tw = paySettings?.frequency === 'twice_monthly'
+  const tw = frequencyDraft === 'twice_monthly'
 
   return (
     <div className="space-y-10 text-left">
@@ -427,7 +443,8 @@ export function SettingsPage() {
           </span>
           <select
             name="frequency"
-            defaultValue={paySettings?.frequency ?? 'biweekly'}
+            value={frequencyDraft}
+            onChange={(e) => setFrequencyDraft(e.target.value as PayFrequency)}
             className="select-field mt-1 w-full"
           >
             {frequencies.map((f) => (
